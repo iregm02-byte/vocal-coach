@@ -1,0 +1,14 @@
+{
+  "title": "The Vocal Warm-Up: Design and Development of an Interactive Digital Platform for Personalized Vocal Training and Music Education.",
+  "upload_type": "software",
+  "description": "A bilingual browser application for generating rule-based vocal warm-ups, guiding timed practice with optional synthesized reference patterns, consulting exercises and exporting routines. Evolved from Vocal Coach, developed for Code in Place. This software is intended for educational use.",
+  "creators": [
+    {
+      "name": "García Martín, Irene",
+      "affiliation": "University of Zaragoza",
+      "orcid": "0009-0000-4904-6665"
+    }
+  ],
+  "version": "1.0.0",
+  "keywords": ["vocal warm-up", "music education", "vocal pedagogy", "educational software"]
+}
