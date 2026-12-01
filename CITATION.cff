@@ -2,14 +2,14 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata below."
 type: software
 title: "The Vocal Warm-Up: Design and Development of an Interactive Digital Platform for Personalized Vocal Training and Music Education."
-version: "1.0.0"
+version: "1.1.0"
 authors:
   - family-names: "García Martín"
     given-names: "Irene"
     affiliation: "University of Zaragoza"
     orcid: "https://orcid.org/0009-0000-4904-6665"
 repository-code: "https://github.com/iregm02-byte/vocal-coach"
-abstract: "A bilingual browser application for generating rule-based vocal warm-ups, guiding timed practice with optional synthesized reference patterns, consulting exercises and exporting routines."
+abstract: "A bilingual browser application for generating rule-based vocal warm-ups, guiding timed practice with optional synthesized reference patterns, consulting exercises, exploring pitches on an interactive piano and exporting routines."
 keywords:
   - vocal warm-up
   - music education

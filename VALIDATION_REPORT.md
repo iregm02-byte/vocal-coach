@@ -2,54 +2,62 @@
 
 ## Environment and scope
 
-Validation was performed on the v1.0.0 candidate on 1 December 2026 using
-Linux, Node.js 24.22.3, npm 11.19.1, Chromium 156 and the committed npm
-lockfile. The checks address software behavior and release packaging.
+Validation for v1.1.0 used Linux, Node.js 24.22.3, npm 11.19.1, Chromium 156
+and the committed npm lockfile on 1 December 2026.
 
 | Check | Observed result |
 | --- | --- |
 | `npm ci` | Clean lockfile installation completed. npm emitted a transitive `node-domexception` deprecation notice and install-script coverage notices for core-js, esbuild and workerd. |
-| `npm audit` | Reported 0 known vulnerabilities at the time of the check. |
-| `npm run typecheck` | Passed for the app, build configuration and tests. |
-| `npm test` | 6 passed, 0 failed. The first test iterates 180 configurations. |
+| `npm audit` | Reported zero known vulnerabilities at the time of the check. |
+| `npm run typecheck` | Passed for application, configuration and tests. |
+| `npm test` | 11 passed, zero failed. Covers the 180 generated settings and 2,400 combinations of piano pattern, octave, starting pitch and tempo. |
 | `npm run build` | Production assets compiled, including the third-party notices. |
-| `npm run verify:deploy` | Wrangler dry run accepted the static assets and found no bindings. |
-| Legacy comparison | The original Python file, dependency manifest and README each matched the corresponding Git blob byte-for-byte. |
-| Citation and deposit metadata | CFF validated against the 1.2.0 schema. Zenodo JSON parsed and matching author, ORCID, title and version were checked locally. |
+| `npm run verify:deploy` | Wrangler accepted the static assets in dry-run mode and found no runtime bindings. |
+| Wrangler local preview | Served the compiled page and static JavaScript/CSS assets locally. |
+| Source comparison | All exercise records, base generation rules and the three legacy files match the v1.0.0 source. The library has 18 entries. |
 
-The automated tests verify exact duration, unique exercises, gentle opening
-and nondecreasing stages, goal-specific activities, deterministic output,
-experience-specific guidance and melodic variations, pitch bounds and shift
-clamping, timer transitions, bilingual fields and PDF content in both languages.
-The security audit uses the registry's known vulnerability data.
+## Automated tests
 
-## Browser verification
+Tests cover exact durations and pedagogical order for base routines,
+customized routine duration and duplication checks, localized library search
+and difficulty filtering, melody ranges, tuning, transposition, timer
+transitions, translation keys and PDF content. The original source has 18
+exercise records. The earlier count of 17 was corrected after the catalogue test.
 
-In shared Chromium, the Spanish flow was exercised with a five-minute advanced
-high-notes plan. Routine generation was activated by Enter. Checks included
-starting, pausing and resetting the timer, moving forward and back, selecting
-+6 semitones, verifying the updated notes and audio control state, stopping
-playback, ending and restarting the session, filtering the library by resonance
-and downloading the resulting Spanish PDF. PDF Info and text extraction
-confirmed the PDF filename/content workflow, author metadata, localized
-accented text, instructions and printed reference pitches.
+The regression test `tests/piano-localization.test.ts` renders the interactive
+piano in English and Spanish. It verifies the displayed keyboard range,
+440 Hz tuning label, white and black key labels, starting-note options and
+pattern notes. English uses C, D, E, F, G, A, B and Spanish uses Do, Re, Mi,
+Fa, Sol, La, Si.
 
-A scripted Chromium check covered the three sections at 1440 × 1000,
-820 × 1180, 390 × 844 and 320 × 740. It checked for horizontal overflow,
-page errors, the selected axe WCAG 2.0 and 2.1 A/AA rule results and an English
-PDF download. All four viewport checks passed. Desktop, tablet and phone
-screenshots were visually reviewed. The English PDF was checked by text
-extraction. The language switch's visible labels were aligned with its
-accessible names after an initial axe finding, and repeat checks passed.
+## Chromium verification
+
+The production build was exercised in Chromium. The Spanish workflow covered:
+
+- Navigating all six sections, entering and leaving a category and opening an exercise from category results and a library-wide search.
+- Accent-insensitive name search, combined difficulty filtering, an empty result, and audio playback and stop on an exercise card.
+- Adding the exercise to the current routine, verifying its duration remains exactly 10 minutes, exporting the personalized PDF, removing the addition and generating a new five-minute routine.
+- Timer start, pause and reset, timed progress, manual exercise completion and undo, previous and next, +6 semitone transposition, session finish and restart.
+- Piano note playback and highlighting, La4 at 440 Hz, octave movement, changing the starting pitch and tempo, pattern audio, repeat and cancellation. The browser check instrumented oscillator starts while using the browser's real Web Audio implementation.
+- Switching to English, visiting all six localized sections and downloading the English PDF. Text extraction verified the localized exports, including authorship and the added exercise in the Spanish plan.
+
+A separate piano check switched from Spanish to English and back while
+keeping the same starting note and selected pitch. The starting-note
+selector and first pattern note changed from Re3 to D3 in English. The
+frequency readout changed from `Re3 · 146,83 Hz` to `D3 · 146.83 Hz` and
+returned to Spanish after switching back.
+
+The six sections were checked at 1440 × 1000, 820 × 1180, 390 × 844 and
+320 × 740. The checks confirmed no page-wide horizontal overflow and zero
+violations in the selected axe WCAG 2.0 and 2.1 A/AA automated rules. Touch
+input was emulated on the 390 px keyboard. The review images were inspected
+visually. [Review captures](docs/review/)
 
 ## Coverage limits
 
-Browser checks used Chromium on Linux. Physical mobile devices, Safari,
-Firefox, screen readers and a listening assessment of the synthesized
-timbre or pitch were outside the executed checks. The axe results cover its
-selected automatic rules. PDFs generated by this implementation are untagged.
-Wrangler was verified through a dry run. The Zenodo metadata was reviewed
-locally, with deposit settings and DOI to be established at publication.
-
-Pedagogical validation requires separate expert review and empirical study.
-No educational outcome, clinical benefit or diagnostic capability was tested.
+Testing used Chromium on Linux and emulated mobile viewports. Physical mobile
+devices, Safari, Firefox, screen readers and human listening assessment of
+the synthesized timbre remain outside the executed checks. Accessibility
+results apply to the automated rules used. PDFs are untagged. The publication
+candidate has not been publicly deployed or deposited. The checks address
+software behavior. Pedagogical value requires separate review and study.

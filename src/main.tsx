@@ -1,49 +1,25 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { PatternPlayer } from './audio.ts'
+import { ExerciseText, Notes, PatternControls, Select } from './controls.tsx'
+import { Info } from './Info.tsx'
+import { Library } from './Library.tsx'
+import { Piano } from './Piano.tsx'
+import { customizeRoutine, phaseFor } from './phases.ts'
 import {
-  durations, exerciseById, exerciseIds, goalNames, goals, levelNames, levels, rangeNames, ranges,
+  durations, exerciseById, goalNames, goals, levelNames, levels, rangeNames, ranges,
 } from './exercises.ts'
-import type { Exercise, Locale, Settings } from './exercises.ts'
-import { clockText, comfort, createRoutine, educational, maxShift, melodyFor, noteName, transpose } from './routine.ts'
-import type { Melody, Routine } from './routine.ts'
+import type { ExerciseId, Locale, Settings } from './exercises.ts'
+import { clockText, comfort, createRoutine, educational } from './routine.ts'
+import type { Routine } from './routine.ts'
 import { pauseTimer, resetTimer, startTimer, tick } from './timer.ts'
 import { copy } from './copy.ts'
 import './styles.css'
 
-
-type Section = 'studio' | 'practice' | 'library'
-const sections: Section[] = ['studio', 'practice', 'library']
+const sections = ['studio', 'practice', 'library', 'piano'] as const
+const infoSections = ['guide', 'about'] as const
+type Section = typeof sections[number] | typeof infoSections[number]
 const defaults: Settings = { goal: 'full', range: 'unknown', level: 'beginner', minutes: 10 }
 const initialLocale: Locale = navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en'
-
-function Select<T extends string | number>({ label, value, options, name, onChange, hint }: {
-  label: string; value: T; options: readonly T[]; name: (value: T) => string; onChange: (value: T) => void; hint?: string
-}) {
-  const id = useId()
-  return <div className="select-field">
-    <label htmlFor={id}>{label}</label>
-    <select id={id} aria-describedby={hint ? id + "-hint" : undefined} value={value} onChange={event => {
-      const match = options.find(option => String(option) === event.target.value)
-      if (match !== undefined) onChange(match)
-    }}>
-      {options.map(option => <option key={option} value={option}>{name(option)}</option>)}
-    </select>
-    {hint && <small id={id + "-hint"}>{hint}</small>}
-  </div>
-}
-
-function Notes({ melody, locale, shift = 0 }: { melody: Melody; locale: Locale; shift?: number }) {
-  return <span className="notes">{transpose(melody, shift).map((note, index) =>
-    <span key={index}>{noteName(note, locale)}</span>)}</span>
-}
-
-function ExerciseText({ exercise, locale }: { exercise: Exercise; locale: Locale }) {
-  return <>
-    <p>{exercise.instructions[locale]}</p>
-    <p className="tip"><strong>{copy[locale].recommendation}</strong> {exercise.recommendation[locale]}</p>
-  </>
-}
 
 function Practice({ routine, locale, active }: { routine: Routine; locale: Locale; active: boolean }) {
   const t = copy[locale]
@@ -51,11 +27,7 @@ function Practice({ routine, locale, active }: { routine: Routine; locale: Local
   const [timer, setTimer] = useState(() => resetTimer(routine.steps[0].seconds))
   const [logged, setLogged] = useState<Record<number, number>>({})
   const [finished, setFinished] = useState(false)
-  const [shift, setShift] = useState(0)
-  const [playing, setPlaying] = useState(false)
-  const [audioError, setAudioError] = useState(false)
-  const player = useRef(new PatternPlayer())
-  const audioRequest = useRef(0)
+  const [completed, setCompleted] = useState<ExerciseId[]>([])
   const current = routine.steps[index]
   const exercise = exerciseById(current.id)
   const remaining = Math.ceil(timer.remaining / 1000)
@@ -65,17 +37,7 @@ function Practice({ routine, locale, active }: { routine: Routine; locale: Local
   const progress = Math.floor(routine.steps.reduce((sum, _, i) => sum + (i === index ? elapsed : (logged[i] ?? 0)), 0) / 1000)
 
   useEffect(() => {
-    const audio = player.current
-    return () => audio.dispose()
-  }, [])
-
-  useEffect(() => {
-    if (!active) {
-      setTimer(value => pauseTimer(value, performance.now()))
-      player.current.dispose()
-      audioRequest.current++
-      setPlaying(false)
-    }
+    if (!active) setTimer(value => pauseTimer(value, performance.now()))
   }, [active])
 
   useEffect(() => {
@@ -84,45 +46,24 @@ function Practice({ routine, locale, active }: { routine: Routine; locale: Local
     return () => window.clearInterval(id)
   }, [running, active])
 
-  function stopPattern() {
-    audioRequest.current++
-    player.current.stop()
-    setPlaying(false)
-  }
-
   function goTo(next: number) {
     const snapshot = pauseTimer(timer, performance.now())
     const carried = { ...logged, [index]: current.seconds * 1000 - snapshot.remaining }
     setLogged(carried)
     setIndex(next)
     setTimer({ remaining: routine.steps[next].seconds * 1000 - (carried[next] ?? 0), deadline: null })
-    setShift(0)
-    setAudioError(false)
-    stopPattern()
   }
 
   function finish() {
     setTimer(value => pauseTimer(value, performance.now()))
     setFinished(true)
-    stopPattern()
-    player.current.dispose()
   }
 
-  async function playPattern() {
-    if (!current.melody) return
-    const request = ++audioRequest.current
-    setAudioError(false)
-    setPlaying(true)
-    try {
-      await player.current.play(current.melody, shift, () => {
-        if (request === audioRequest.current) setPlaying(false)
-      })
-    } catch {
-      if (request === audioRequest.current) {
-        stopPattern()
-        setAudioError(true)
-      }
-    }
+  function toggleCompletion() {
+    setTimer(value => pauseTimer(value, performance.now()))
+    setCompleted(previous => previous.includes(current.id)
+      ? previous.filter(id => id !== current.id)
+      : [...previous, current.id])
   }
 
   return <div hidden={!active}>
@@ -132,12 +73,13 @@ function Practice({ routine, locale, active }: { routine: Routine; locale: Local
         <h2>{t.progress}</h2>
         <progress aria-label={t.progress} max={total} value={progress} />
         <p className="muted">{clockText(progress)} / {clockText(total)}</p>
+        <p><strong>{t.stepsCompleted}</strong> {completed.length} / {routine.steps.length}</p>
         <ol className="practice-list">
           {routine.steps.map((step, i) => {
             const done = (i === index ? remaining === 0 : logged[i] === step.seconds * 1000)
             const activeStep = i === index && !finished
             const partiallyPractised = (i === index ? elapsed : (logged[i] ?? 0)) > 0
-            const status = done ? t.elapsed : activeStep ? t.current : partiallyPractised ? t.inProgress : t.upcoming
+            const status = completed.includes(step.id) ? t.completed : done ? t.elapsed : activeStep ? t.current : partiallyPractised ? t.inProgress : t.upcoming
             return <li key={step.id} aria-current={activeStep ? 'step' : undefined}>
               {exerciseById(step.id).title[locale]} <small>{status}</small>
             </li>
@@ -150,8 +92,7 @@ function Practice({ routine, locale, active }: { routine: Routine; locale: Local
           setFinished(false)
           setLogged({})
           setIndex(0)
-          setShift(0)
-          setAudioError(false)
+          setCompleted([])
           setTimer(resetTimer(routine.steps[0].seconds))
         }}>{t.repeat}</button>
       </section> : <section className="panel">
@@ -160,6 +101,8 @@ function Practice({ routine, locale, active }: { routine: Routine; locale: Local
         <p className="objective">{exercise.objective[locale]}</p>
         <ExerciseText exercise={exercise} locale={locale} />
         <p><strong>{t.levelGuide}</strong> {current.instructions[locale]}</p>
+        {current.melody && <PatternControls key={current.id} melody={current.melody} locale={locale} transposable enabled={active} />}
+        {!current.melody && <p className="muted">{t.noPattern}</p>}
         <div className="timer-block">
           <div><small>{t.remaining}</small><div className="timer">{clockText(remaining)}</div></div>
           <div className="actions">
@@ -169,24 +112,10 @@ function Practice({ routine, locale, active }: { routine: Routine; locale: Local
           </div>
           {remaining === 0 && <p role="status">{t.timeUp}</p>}
         </div>
-        {current.melody ? <section className="pattern">
-          <h3>{t.pattern}</h3>
-          <Notes melody={current.melody} locale={locale} shift={shift} />
-          <div className="pattern-controls">
-            <Select label={t.semitones} value={shift}
-              options={Array.from({ length: maxShift * 2 + 1 }, (_, i) => i - maxShift)}
-              name={value => value > 0 ? '+' + value : String(value)}
-              onChange={value => { stopPattern(); setShift(value) }} />
-            <div className="actions">
-              <button onClick={playPattern} disabled={playing}>{t.play}</button>
-              <button onClick={stopPattern} disabled={!playing}>{t.stop}</button>
-            </div>
-          </div>
-          {audioError && <p role="alert">{t.audioError}</p>}
-        </section> : <p className="muted">{t.noPattern}</p>}
         <div className="actions practice-controls">
           <button disabled={index === 0} onClick={() => goTo(index - 1)}>{t.previous}</button>
           <button disabled={index === routine.steps.length - 1} onClick={() => goTo(index + 1)}>{t.next}</button>
+          <button onClick={toggleCompletion}>{completed.includes(current.id) ? t.undoComplete : t.markComplete}</button>
           <button onClick={finish}>{t.finish}</button>
         </div>
       </section>}
@@ -194,36 +123,13 @@ function Practice({ routine, locale, active }: { routine: Routine; locale: Local
   </div>
 }
 
-function Library({ locale }: { locale: Locale }) {
-  const t = copy[locale]
-  const [category, setCategory] = useState<Settings['goal'] | 'all'>('all')
-  return <>
-    <h1>{t.library}</h1>
-    <p className="lead">{t.libraryIntro}</p>
-    <div className="filter"><Select label={t.filter} value={category} options={['all', ...goals]}
-      name={key => key === 'all' ? t.all : goalNames[key][locale]} onChange={setCategory} /></div>
-    <div className="library-grid">
-      {exerciseIds.filter(id => category === 'all' || exerciseById(id).category === category).map(id => {
-        const exercise = exerciseById(id)
-        const melody = melodyFor(id, 'beginner', 'unknown')
-        const difficulty = exercise.stage <= 1 ? t.gentle : exercise.stage <= 3 ? t.moderate : t.focused
-        return <article className="panel library-card" key={id}>
-          <p className="meta">{goalNames[exercise.category][locale]} · {t.difficulty} {difficulty.toLowerCase()}</p>
-          <h2>{exercise.title[locale]}</h2>
-          <p className="objective">{exercise.objective[locale]}</p>
-          <ExerciseText exercise={exercise} locale={locale} />
-          {melody && <div><small>{t.pattern}</small><Notes melody={melody} locale={locale} /></div>}
-        </article>
-      })}
-    </div>
-  </>
-}
-
 function App() {
   const [locale, setLocale] = useState<Locale>(initialLocale)
   const [section, setSection] = useState<Section>('studio')
   const [settings, setSettings] = useState(defaults)
-  const [routine, setRoutine] = useState(() => createRoutine(defaults))
+  const [generated, setGenerated] = useState(() => createRoutine(defaults))
+  const [additions, setAdditions] = useState<ExerciseId[]>([])
+  const routine = customizeRoutine(generated, additions)
   const [revision, setRevision] = useState(0)
   const [pdfError, setPdfError] = useState(false)
   const main = useRef<HTMLElement>(null)
@@ -276,7 +182,8 @@ function App() {
         <div className="layout studio">
           <form className="panel settings" onSubmit={event => {
             event.preventDefault()
-            setRoutine(createRoutine(settings))
+            setGenerated(createRoutine(settings))
+            setAdditions([])
             setRevision(value => value + 1)
             setPdfError(false)
           }}>
@@ -296,16 +203,26 @@ function App() {
               </div>
               <span className="duration">{routine.settings.minutes} min</span>
             </div>
+            {additions.length > 0 && <p className="muted">{t.customPlan}</p>}
             <ol>
               {routine.steps.map((step, i) => {
                 const exercise = exerciseById(step.id)
-                return <li key={step.id}><details>
+                const phase = phaseFor(step.id)
+                const firstInPhase = i === 0 || phase !== phaseFor(routine.steps[i - 1].id)
+                return <li key={step.id}>
+                  {firstInPhase && <div className="phase-label"><h3>{phase.name[locale]}</h3><p>{phase.purpose[locale]}</p></div>}
+                  <details>
                   <summary><span className="step-count" aria-hidden="true">{i + 1}</span><span className="summary-text">
                     <strong>{exercise.title[locale]}</strong><small>{exercise.objective[locale]}</small>
                   </span><span className="step-time">{clockText(step.seconds)}</span></summary>
                   <div className="detail"><ExerciseText exercise={exercise} locale={locale} />
                     <p><strong>{t.levelGuide}</strong> {step.instructions[locale]}</p>
-                    {step.melody && <><small>{t.pattern}</small><Notes melody={step.melody} locale={locale} /></>}
+                    {step.melody && <><small>{t.pattern}</small><Notes notes={step.melody.notes} locale={locale} /></>}
+                    {additions.includes(step.id) && <button onClick={() => {
+                      setAdditions(previous => previous.filter(id => id !== step.id))
+                      setRevision(value => value + 1)
+                      setPdfError(false)
+                    }}>{t.removeExercise}</button>}
                   </div>
                 </details></li>
               })}
@@ -319,10 +236,23 @@ function App() {
         </div>
       </>}
       <Practice key={revision} routine={routine} locale={locale} active={section === 'practice'} />
-      {section === 'library' && <Library locale={locale} />}
+      {section === 'library' && <Library locale={locale} planned={routine.steps.map(step => step.id)}
+        onAdd={id => {
+          setAdditions(previous => previous.includes(id) ? previous : [...previous, id])
+          setRevision(value => value + 1)
+          setPdfError(false)
+        }} openStudio={() => navigate('studio')} />}
+      {section === 'piano' && <Piano locale={locale} />}
+      {(section === 'guide' || section === 'about') && <Info locale={locale} section={section} />}
       <aside className="comfort">{comfort[locale]} {educational[locale]}</aside>
     </main>
-    <footer><span>The Vocal Warm-Up</span><span>{t.author}</span></footer>
+    <footer>
+      <span>{t.author}</span>
+      <nav className="footer-nav" aria-label={t.projectLinks}>
+        {infoSections.map(item => <button key={item} aria-current={item === section ? 'page' : undefined}
+          onClick={() => navigate(item)}>{t[item]}</button>)}
+      </nav>
+    </footer>
   </>
 }
 
