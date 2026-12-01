@@ -9,7 +9,7 @@
 | Affiliation | University of Zaragoza |
 | ORCID | 0009-0000-4904-6665 |
 | Resource | Software |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Languages | English and Spanish |
 
 The candidate metadata is available in `CITATION.cff` and `.zenodo.json`.
@@ -27,12 +27,12 @@ After review and release approval, run the following from the intended release
 commit. Git's archive includes the tracked source, lockfile, materials and
 legacy snapshot. Private files, dependencies installed locally, build output,
 Git metadata and temporary test artifacts stay outside the package as long as
-they remain untracked. The Git repository retains its full commit history.
+they remain untracked. The review screenshots are also excluded by Git archive attributes. The Git repository retains its full commit history.
 
 ```sh
-git archive --format=zip --prefix=the-vocal-warm-up-1.0.0/ \
-  --output=../the-vocal-warm-up-1.0.0.zip HEAD
-unzip -l ../the-vocal-warm-up-1.0.0.zip
+git archive --format=zip --prefix=the-vocal-warm-up-1.1.0/ \
+  --output=../the-vocal-warm-up-1.1.0.zip HEAD
+unzip -l ../the-vocal-warm-up-1.1.0.zip
 ```
 
 Create a Zenodo software draft, attach the reviewed source archive and confirm

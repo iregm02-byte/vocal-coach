@@ -12,3 +12,8 @@ The educational effects of practice with the tool have yet to be studied.
 
 The running application uses deterministic sequences and local synthesis in the
 browser. It contains no generative AI feature or model service.
+
+For v1.1.0, Codex assisted with the library navigation and search, interactive
+piano and shared synthesis, guided practice and routine presentation,
+bilingual information sections, regression checks and review captures. The
+existing exercise content and deterministic generator were retained.
