@@ -3,6 +3,6 @@
   "name": "the-vocal-warm-up",
   "compatibility_date": "2026-01-01",
   "assets": { "directory": "./dist", "not_found_handling": "404-page" },
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false
 }
