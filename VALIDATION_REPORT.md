@@ -10,11 +10,13 @@ and the committed npm lockfile on 1 December 2026.
 | `npm ci` | Clean lockfile installation completed. npm emitted a transitive `node-domexception` deprecation notice and install-script coverage notices for core-js, esbuild and workerd. |
 | `npm audit` | Reported zero known vulnerabilities at the time of the check. |
 | `npm run typecheck` | Passed for application, configuration and tests. |
-| `npm test` | 10 passed, zero failed. Covers the 180 generated settings and 2,400 combinations of piano pattern, octave, starting pitch and tempo. |
+| `npm test` | 11 passed, zero failed. Covers the 180 generated settings and 2,400 combinations of piano pattern, octave, starting pitch and tempo. |
 | `npm run build` | Production assets compiled, including the third-party notices. |
 | `npm run verify:deploy` | Wrangler accepted the static assets in dry-run mode and found no runtime bindings. |
 | Wrangler local preview | Served the compiled page and static JavaScript/CSS assets locally. |
 | Source comparison | All exercise records, base generation rules and the three legacy files match the v1.0.0 source. The library has 18 entries. |
+
+## Automated tests
 
 Tests cover exact durations and pedagogical order for base routines,
 customized routine duration and duplication checks, localized library search
@@ -22,7 +24,13 @@ and difficulty filtering, melody ranges, tuning, transposition, timer
 transitions, translation keys and PDF content. The original source has 18
 exercise records. The earlier count of 17 was corrected after the catalogue test.
 
-## Browser verification
+The regression test `tests/piano-localization.test.ts` renders the interactive
+piano in English and Spanish. It verifies the displayed keyboard range,
+440 Hz tuning label, white and black key labels, starting-note options and
+pattern notes. English uses C, D, E, F, G, A, B and Spanish uses Do, Re, Mi,
+Fa, Sol, La, Si.
+
+## Chromium verification
 
 The production build was exercised in Chromium. The Spanish workflow covered:
 
@@ -32,6 +40,12 @@ The production build was exercised in Chromium. The Spanish workflow covered:
 - Timer start, pause and reset, timed progress, manual exercise completion and undo, previous and next, +6 semitone transposition, session finish and restart.
 - Piano note playback and highlighting, La4 at 440 Hz, octave movement, changing the starting pitch and tempo, pattern audio, repeat and cancellation. The browser check instrumented oscillator starts while using the browser's real Web Audio implementation.
 - Switching to English, visiting all six localized sections and downloading the English PDF. Text extraction verified the localized exports, including authorship and the added exercise in the Spanish plan.
+
+A separate piano check switched from Spanish to English and back while
+keeping the same starting note and selected pitch. The starting-note
+selector and first pattern note changed from Re3 to D3 in English. The
+frequency readout changed from `Re3 · 146,83 Hz` to `D3 · 146.83 Hz` and
+returned to Spanish after switching back.
 
 The six sections were checked at 1440 × 1000, 820 × 1180, 390 × 844 and
 320 × 740. The checks confirmed no page-wide horizontal overflow and zero
