@@ -32,7 +32,7 @@ export function Piano({ locale }: { locale: Locale }) {
       <div className="piano-header">
         <div>
           <h2>{t.keyboard}</h2>
-          <p className="meta">{noteName((octave + 1) * 12, 'es')}–{noteName((octave + 3) * 12 - 1, 'es')} · La4 = 440 Hz</p>
+          <p className="meta">{noteName((octave + 1) * 12, locale)}–{noteName((octave + 3) * 12 - 1, locale)} · {noteName(69, locale)} = 440 Hz</p>
         </div>
         <div className="octave-control">
           <button aria-label={t.lowerOctave} onClick={() => changeOctave(octaves[octaves.indexOf(octave) - 1])}
@@ -54,14 +54,14 @@ export function Piano({ locale }: { locale: Locale }) {
               setSource('key')
               void audio.play([midi], 0.9)
             }}
-          >{noteName(midi, 'es')}</button>)}
+          >{noteName(midi, locale)}</button>)}
         </div>
       </div>
       <p className="keyboard-hint meta">{t.keyboardScroll}</p>
       <div className="piano-footer">
         <div>
           <p className="meta">{t.selectedPitch}</p>
-          <p className="pitch-readout">{shown === undefined ? '—' : `${noteName(shown, 'es')} · ${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(frequencyFor(shown))} Hz`}</p>
+          <p className="pitch-readout">{shown === undefined ? '—' : `${noteName(shown, locale)} · ${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(frequencyFor(shown))} Hz`}</p>
         </div>
         <button onClick={audio.stop} disabled={!audio.playing}>{t.stop}</button>
       </div>
@@ -72,11 +72,11 @@ export function Piano({ locale }: { locale: Locale }) {
         <Select label={t.patternChoice} value={pattern} options={pianoPatternIds}
           name={id => pianoPatterns[id].name[locale]} onChange={value => { audio.stop(); setPattern(value) }} />
         <Select label={t.startingNote} value={root} options={pitchClasses}
-          name={pitch => noteName((octave + 1) * 12 + pitch, 'es')} onChange={value => { audio.stop(); setRoot(value) }} />
+          name={pitch => noteName((octave + 1) * 12 + pitch, locale)} onChange={value => { audio.stop(); setRoot(value) }} />
         <Select label={t.speed} value={bpm} options={speeds}
           name={value => `${value} ${t.bpm}`} onChange={value => { audio.stop(); setBpm(value) }} />
       </div>
-      <Notes notes={melody.notes} active={source === 'pattern' ? audio.active?.index : undefined} locale="es" />
+      <Notes notes={melody.notes} active={source === 'pattern' ? audio.active?.index : undefined} locale={locale} />
       <div className="actions">
         <button className="primary" onClick={() => {
           setSelected(undefined)
